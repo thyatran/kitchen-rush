@@ -1,15 +1,26 @@
-"""Temporary shape-based artwork; game state and collisions live elsewhere."""
+"""Drawing code for the kitchen, stations and items.
+
+Everything is drawn with Pygame shapes (rects, circles, lines) instead of
+image files. The chef's own drawing is in src/chef.py. Game rules and
+collisions live elsewhere; this file only draws.
+"""
 import pygame
 from src.ingredient import Dish
 from src.plates import Plate
 from src.layout import KITCHEN, COUNTERS
 
+# Color for each ingredient, and which two colors to show on each finished dish.
 FOOD = {'bun': (232, 177, 72), 'patty': (117, 53, 42), 'lettuce': (76, 170, 76),
         'tomato': (218, 62, 48), 'mushroom': (150, 105, 76)}
 DISH_FOODS = {'Burger': ['bun', 'patty'], 'Salad': ['lettuce', 'tomato'], 'Soup': ['tomato', 'mushroom']}
 
 
 def draw_item(screen, item, center, radius=9):
+    """Draw a plate, dish or ingredient as a small circle at center.
+
+    Processed (chopped/cooked) ingredients get a white line across them so
+    they look different from raw ones.
+    """
     if isinstance(item, Plate):
         color = (248, 247, 234) if item.state == 'clean' else (155, 150, 137)
         pygame.draw.circle(screen, color, center, radius + 3)
@@ -27,6 +38,7 @@ def draw_item(screen, item, center, radius=9):
 
 
 def draw_scene(screen):
+    """Draw the background: kitchen floor, sidewalks, road, crosswalk and counters."""
     pygame.draw.rect(screen, (107, 109, 108), KITCHEN)
     # Sidewalk bands, central road and crosswalk create distinct street work areas.
     pygame.draw.rect(screen, (165, 164, 153), (20, 112, 960, 48))
@@ -44,6 +56,8 @@ def draw_scene(screen):
 
 
 def draw_station(screen, station, font, plates):
+    """Draw one station: its counter, a picture for its kind, any item on it,
+    a progress bar while it's working, and its name label."""
     rect = station.rect
     pygame.draw.rect(screen, (194, 151, 100), rect)
     pygame.draw.rect(screen, (101, 74, 52), rect, 2)
@@ -83,6 +97,7 @@ def draw_station(screen, station, font, plates):
         pygame.draw.line(screen, (30, 50, 35), (rect.centerx - 19, rect.top + 18), (rect.centerx + 19, rect.top + 18), 4)
     if station.item:
         draw_item(screen, station.item, (rect.centerx, rect.centery + 6), 10)
+        # Green progress bar that fills up while chopping, cooking or washing.
         if station.remaining:
             bar = pygame.Rect(rect.x + 8, rect.bottom - 8, rect.width - 16, 5)
             pygame.draw.rect(screen, (45, 45, 45), bar)
@@ -92,6 +107,7 @@ def draw_station(screen, station, font, plates):
 
 
 def draw_chef(screen, chef):
+    """Draw the chef, plus whatever they're carrying."""
     chef.draw(screen)
     if chef.carrying:
         # Held out in front of the chef, at hand height
