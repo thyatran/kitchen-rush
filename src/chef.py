@@ -1,22 +1,35 @@
+"""The player character: movement, collisions and the chef drawing."""
 import pygame
 
 
 class Chef:
+    """The chef the player controls.
+
+    rect is the 32x32 collision box. pos keeps the exact (decimal) position so
+    slow movement isn't lost to rounding. carrying is whatever the chef is
+    holding: an Ingredient, Dish, Plate or None.
+    """
+
     def __init__(self, x, y):
         self.rect = pygame.Rect(x, y, 32, 32)
         self.pos = pygame.Vector2(x, y)
-        self.speed = 200
+        self.speed = 200  # pixels per second
         self.carrying = None
         self.facing = 1  # 1 = right, -1 = left; only affects drawing
 
     def move(self, keys, obstacles, bounds, dt):
+        """Move with WASD/arrow keys, without walking through obstacles or out of bounds."""
+        # -1, 0 or 1 on each axis depending on which keys are held.
         dx = int(bool(keys[pygame.K_d] or keys[pygame.K_RIGHT])) - int(bool(keys[pygame.K_a] or keys[pygame.K_LEFT]))
         dy = int(bool(keys[pygame.K_s] or keys[pygame.K_DOWN])) - int(bool(keys[pygame.K_w] or keys[pygame.K_UP]))
         if dx:
             self.facing = dx
         direction = pygame.Vector2(dx, dy)
+        # Normalize so moving diagonally isn't faster than moving straight.
         if direction.length_squared():
             direction.normalize_ip()
+        # Move in small steps, one axis at a time. If a step hits something we
+        # undo just that axis, so the chef can slide along walls instead of sticking.
         steps = max(1, int(self.speed * dt / 4) + 1)
         for _ in range(steps):
             for axis in (0, 1):
