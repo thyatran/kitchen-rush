@@ -1,3 +1,11 @@
+"""Unit tests for Kitchen Rush's game logic.
+
+Run from the project folder with: python3 -m unittest discover -s tests -v
+
+Pygame uses "dummy" drivers here so the tests run without opening a window
+or needing sound. Each test sets up the pieces it needs (chef, stations,
+orders, plates) and checks the results directly instead of playing the game.
+"""
 import os
 import tempfile
 import unittest
@@ -21,7 +29,10 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 class LogicTests(unittest.TestCase):
+    """Tests for recipes, stations, orders, plates, pedestrians, saving and rounds."""
+
     def setUp(self):
+        # Fresh recipe book, chef, orders, score and plates before every test.
         self.recipes = RecipeBook(ROOT / 'data/recipes.json')
         self.chef = Chef(0, 0)
         self.orders = OrderManager(self.recipes.recipes)
@@ -29,6 +40,7 @@ class LogicTests(unittest.TestCase):
         self.plates = PlateSupply()
 
     def test_station_to_serving_and_invalid_actions(self):
+        """Full burger flow (stove -> assembly -> serve) and stations rejecting wrong items."""
         stove = Station('Stove', 'stove', (0, 0, 80, 50))
         assembly = Station('Assembly', 'assembly', (0, 0, 80, 50))
         serve = Station('Serve', 'serve', (0, 0, 80, 50))
@@ -58,6 +70,7 @@ class LogicTests(unittest.TestCase):
         self.assertIsNotNone(self.chef.carrying)
 
     def test_chopping_recipe_and_expiration(self):
+        """Chopping makes a salad possible, and expired orders cost points."""
         cut = Station('Cut', 'cut', (0, 0, 80, 50))
         self.chef.carrying = Ingredient('tomato')
         cut.interact(self.chef, self.recipes, self.orders, self.score, self.plates)
@@ -71,6 +84,7 @@ class LogicTests(unittest.TestCase):
         self.assertEqual(self.orders.update(1), 0)
 
     def test_sources_and_pedestrian_collisions(self):
+        """Ingredient bins hand out items (not when hands are full), and pedestrians stop instead of walking into the chef."""
         for station in make_stations():
             if station.kind == 'source':
                 self.chef.carrying = None
@@ -98,6 +112,7 @@ class LogicTests(unittest.TestCase):
         self.assertLessEqual(chef.rect.bottom, walker.rect.top)
 
     def test_pedestrians_queue_without_overlap(self):
+        """Pedestrians wait behind each other instead of overlapping."""
         manager = PedestrianManager()
         manager.timer = 100
         first = Pedestrian((465, 200), (465, 644), 40, (1, 2, 3))
@@ -115,6 +130,7 @@ class LogicTests(unittest.TestCase):
         self.assertFalse(first.rect.colliderect(second.rect))
 
     def test_paths_and_station_accessibility(self):
+        """Pedestrian paths don't cross any station, and the chef can reach every station from the spawn point."""
         from collections import deque
         stations = make_stations()
         obstacles = [s.rect for s in stations] + counter_rects()
@@ -147,6 +163,7 @@ class LogicTests(unittest.TestCase):
             self.assertTrue(reachable, station.name)
 
     def test_plate_lifecycle_and_no_plate_loss(self):
+        """Plates go clean -> dish -> dirty -> washed -> clean without any getting lost."""
         assembly = Station('Assembly', 'assembly', (0, 0, 80, 50))
         serve = Station('Serve', 'serve', (0, 0, 80, 50))
         returned = Station('Return', 'return', (0, 0, 80, 50))
@@ -192,6 +209,7 @@ class LogicTests(unittest.TestCase):
         self.assertEqual((self.plates.clean, self.plates.dirty), (1, 0))
 
     def test_independent_plate_returns(self):
+        """Each served plate has its own 3-second return timer."""
         serve = Station('Serve', 'serve', (0, 0, 80, 50))
         self.orders.orders = [Order('Burger'), Order('Salad')]
         self.chef.carrying = Dish('Burger')
@@ -210,6 +228,7 @@ class LogicTests(unittest.TestCase):
         self.assertEqual(self.plates.pending_returns, [])
 
     def test_profiles_never_regress(self):
+        """A worse round never lowers the saved high score or unlocked level."""
         with tempfile.TemporaryDirectory() as directory:
             saves = SaveManager(Path(directory) / 'players.db')
             self.assertEqual(saves.load('Thy')['highest_level'], 1)
@@ -219,6 +238,7 @@ class LogicTests(unittest.TestCase):
             self.assertEqual(SaveManager(saves.path).load('Thy'), result)
 
     def test_round_end_restart_and_collision(self):
+        """Round ends and saves on time, the next level starts fresh, drop/pick-up works, and the chef can't walk through obstacles."""
         pygame.init()
         with tempfile.TemporaryDirectory() as directory:
             game = GameManager(pygame.display.set_mode((WIDTH, HEIGHT)), Path(directory) / 'save.db')
