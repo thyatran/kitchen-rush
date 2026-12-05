@@ -94,4 +94,5 @@ def draw_station(screen, station, font, plates):
 def draw_chef(screen, chef):
     chef.draw(screen)
     if chef.carrying:
-        draw_item(screen, chef.carrying, (chef.rect.centerx, chef.rect.top - 7))
+        # Held out in front of the chef, at hand height
+        draw_item(screen, chef.carrying, (chef.rect.centerx + chef.facing * 12, chef.rect.top + 22), 8)
