@@ -1,6 +1,6 @@
 # Kitchen Rush
 
-A single-player, 2D restaurant game built with Python and Pygame for CS 122. This version uses temporary shapes and text; artwork, animation, and sound are still to come.
+A single-player, 2D restaurant game built with Python and Pygame for CS 122. All graphics are drawn in code with Pygame shapes (no image files), including a chef character who turns to face the direction they walk and holds carried items in their hands. Sound and animation are not implemented yet.
 
 ## Install and run
 
@@ -34,7 +34,27 @@ Recipes:
 
 Each correct order earns 100 points; each expired order costs 20 points. There can be up to three active orders. Each round lasts 120 seconds. Reach 100 points in Level 1 to unlock Level 2; Level 2 has faster orders and shorter deadlines, with a 200-point target. Score resets each round. A round ends when its overall timer expires, and the result is saved then. Closing the game mid-round does not save that round. Plate inventory and pending returns reset at the start of each round.
 
-Recipe definitions and level settings live in `data/recipes.json` and `data/levels.json`. Station positions and pedestrian paths are in `src/layout.py`; station behavior is in `src/station.py`, pedestrian movement in `src/pedestrian.py`, and placeholder drawing in `src/rendering.py`. Pedestrians travel vertically along the crosswalk and block the chef; they wait when blocked and resume when their path clears. Ingredient processing rules are in `src/station.py`, so adding a recipe requiring a new preparation method also requires updating those rules.
+Recipe definitions and level settings live in `data/recipes.json` and `data/levels.json`. Station positions and pedestrian paths are in `src/layout.py`; station behavior is in `src/station.py`, pedestrian movement in `src/pedestrian.py`, the chef's movement and drawing in `src/chef.py`, and the kitchen, station and item drawing in `src/rendering.py`. Pedestrians travel vertically along the crosswalk and block the chef; they wait when blocked and resume when their path clears. Ingredient processing rules are in `src/station.py`, so adding a recipe requiring a new preparation method also requires updating those rules.
+
+## Project structure
+
+```
+main.py               Starts the game and runs the main loop
+src/game_manager.py   Screens (login, menu, round, results), input, HUD, round timer
+src/chef.py           Player movement, collisions and chef drawing
+src/station.py        What every station does when you press E
+src/recipes.py        Loads recipes and checks ingredients against them
+src/order.py          Customer orders and their timers
+src/plates.py         Clean/dirty plate supply and plate returns
+src/pedestrian.py     Pedestrians crossing the street
+src/layout.py         Positions of stations, counters and pedestrian paths
+src/rendering.py      Drawing for the kitchen, stations and items
+src/save_manager.py   SQLite player profiles
+src/ingredient.py     Ingredient and Dish data classes
+data/recipes.json     Recipe definitions
+data/levels.json      Level settings (time, order speed, targets, points)
+tests/test_game.py    Unit tests
+```
 
 ## Saved profiles
 
@@ -50,4 +70,4 @@ The tests cover core recipe, station, order, profile, round, and collision logic
 
 ## Project team
 
-Pandas Express: Thy Tran and Alisha Pol. Gameplay uses placeholders ready for Alisha's artwork, animations, sounds, and visual design. Browser packaging and online hosting are not implemented.
+Pandas Express: Thy Tran and Alisha Pol. Sound effects, animations and more detailed artwork are planned for future versions. Browser packaging and online hosting are not implemented.
